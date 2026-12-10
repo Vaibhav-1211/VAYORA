@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+
+# Build output
+dist/
+dist-ssr/
+build/
+.next/
+out/
+.nuxt/
+coverage/
+.cache/
+.turbo/
+*.tsbuildinfo
+staticfiles/
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+logs/
+
+# Local DB / data / backups
+*.sqlite3
+db.sqlite3
+*.db
+media/
+*.sql.gz
+*.dump
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.sw?
+
+# Temp & test artifacts
+.pytest_cache/
+.mypy_cache/
+.eslintcache
+tmp/
+*.tmp
