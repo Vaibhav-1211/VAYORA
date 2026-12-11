@@ -29,17 +29,10 @@ const EventSchema = new Schema<IEvent>(
   { timestamps: true }
 );
 
-// Indexes for search, filtering, sorting, and idempotent seeding
+// Indexes for filtering, sorting, and idempotent seeding
 EventSchema.index({ dateTime: 1 });
 EventSchema.index({ category: 1 });
 EventSchema.index({ city: 1 });
 EventSchema.index({ slug: 1 }, { unique: true, sparse: true });
-EventSchema.index({
-  name: 'text',
-  description: 'text',
-  venue: 'text',
-  city: 'text',
-  category: 'text',
-});
 
 export default mongoose.model<IEvent>('Event', EventSchema);
