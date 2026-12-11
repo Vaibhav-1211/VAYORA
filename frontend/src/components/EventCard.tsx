@@ -1,14 +1,18 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { MapPin, Calendar, ChevronRight, Users } from 'lucide-react'
+import { MapPin, Calendar, ChevronRight, Users, Ticket } from 'lucide-react'
 import { formatEventDate } from '@/lib/utils'
 
 export interface EventData {
   _id: string
   name: string
   description: string
+  category?: string
+  city?: string
+  price?: number
   dateTime: string
   venue: string
   totalSeats: number
@@ -22,6 +26,7 @@ interface EventCardProps {
 
 export function EventCard({ event }: EventCardProps) {
   const navigate = useNavigate()
+  const [imgError, setImgError] = useState(false)
 
   const availabilityBadge = () => {
     if (event.availableSeats === 0) {
@@ -35,20 +40,32 @@ export function EventCard({ event }: EventCardProps) {
 
   return (
     <Card className="group overflow-hidden flex flex-col h-full">
-      {/* Event image */}
-      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-brand-100 to-brand-200">
-        {event.imageUrl ? (
+      {/* Event image with fallback placeholder */}
+      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-brand-100 to-brand-200 flex items-center justify-center">
+        {event.imageUrl && !imgError ? (
           <img
             src={event.imageUrl}
             alt={event.name}
+            loading="lazy"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            onError={(e) => {
-              const target = e.currentTarget as HTMLImageElement
-              target.style.display = 'none'
-            }}
+            onError={() => setImgError(true)}
           />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+        ) : (
+          <div className="flex flex-col items-center justify-center text-brand-500/80 select-none">
+            <Ticket className="w-10 h-10 mb-1" />
+            <span className="text-xs font-medium tracking-wide uppercase">
+              {event.category || 'VAYORA Event'}
+            </span>
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+        {event.category && event.category !== 'General' && (
+          <div className="absolute top-3 left-3">
+            <Badge className="bg-white/90 text-brand-700 hover:bg-white border-transparent backdrop-blur-sm">
+              {event.category}
+            </Badge>
+          </div>
+        )}
         <div className="absolute top-3 right-3">{availabilityBadge()}</div>
       </div>
 
@@ -66,11 +83,18 @@ export function EventCard({ event }: EventCardProps) {
         </div>
         <div className="flex items-start gap-2 text-sm text-gray-600">
           <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-brand-500" />
-          <span>{event.venue}</span>
+          <span className="line-clamp-1">{event.venue}</span>
         </div>
-        <div className="flex items-center gap-2 text-sm text-gray-500">
-          <Users className="w-4 h-4 shrink-0 text-brand-400" />
-          <span>{event.totalSeats} total seats</span>
+        <div className="flex items-center justify-between text-sm text-gray-500 pt-0.5">
+          <span className="flex items-center gap-2">
+            <Users className="w-4 h-4 shrink-0 text-brand-400" />
+            <span>{event.totalSeats} total seats</span>
+          </span>
+          {typeof event.price === 'number' && (
+            <span className="font-bold text-gray-900">
+              ₹{event.price.toLocaleString('en-IN')}
+            </span>
+          )}
         </div>
       </CardContent>
 

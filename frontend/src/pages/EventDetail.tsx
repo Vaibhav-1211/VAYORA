@@ -211,7 +211,7 @@ export default function EventDetail() {
 
       <div className="grid lg:grid-cols-3 gap-8">
         {/* Left: Event info + seat grid */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-6 min-w-0">
           {/* Event hero image */}
           {event.imageUrl && (
             <div className="h-56 rounded-2xl overflow-hidden bg-brand-100">

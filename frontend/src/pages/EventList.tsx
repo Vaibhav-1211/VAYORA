@@ -22,6 +22,17 @@ const CATEGORIES = [
   'Food',
 ] as const
 
+const PAGE_SIZE = 9
+
+interface PaginatedEventsResponse {
+  events: EventData[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasMore: boolean
+}
+
 function EventCardSkeleton() {
   return (
     <div className="rounded-xl border border-gray-100 bg-white overflow-hidden shadow-sm">
@@ -49,12 +60,17 @@ export default function EventList() {
 
   const [searchInput, setSearchInput] = useState(urlSearch)
   const [events, setEvents]           = useState<EventData[]>([])
+  const [page, setPage]               = useState(1)
+  const [total, setTotal]             = useState(0)
+  const [hasMore, setHasMore]         = useState(false)
   const [loading, setLoading]         = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError]             = useState('')
 
   const inputRef = useRef<HTMLInputElement>(null)
   const debounceTimerRef = useRef<number | null>(null)
   const requestIdRef = useRef(0)
+  const activeControllerRef = useRef<AbortController | null>(null)
 
   // Keep local input synced if URL changes via browser back/forward
   useEffect(() => {
@@ -93,51 +109,75 @@ export default function EventList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput])
 
-  // Fetch events whenever URL search/category changes, cancelling stale requests
-  useEffect(() => {
-    const controller = new AbortController()
-    const currentRequestId = ++requestIdRef.current
+  const fetchPage = async (targetPage: number, append: boolean, signal: AbortSignal, requestId: number) => {
+    try {
+      const params: Record<string, string | number> = {
+        page: targetPage,
+        limit: PAGE_SIZE,
+      }
+      if (urlSearch.trim()) {
+        params.search = urlSearch.trim()
+      }
+      if (urlCategory && urlCategory !== 'All') {
+        params.category = urlCategory
+      }
 
-    const fetchEvents = async () => {
-      setLoading(true)
-      setError('')
-      try {
-        const params: Record<string, string> = {}
-        if (urlSearch.trim()) {
-          params.search = urlSearch.trim()
-        }
-        if (urlCategory && urlCategory !== 'All') {
-          params.category = urlCategory
-        }
+      const { data } = await api.get<PaginatedEventsResponse>('/events', {
+        params,
+        signal,
+      })
 
-        const { data } = await api.get<EventData[]>('/events', {
-          params,
-          signal: controller.signal,
-        })
-
-        if (currentRequestId === requestIdRef.current) {
-          setEvents(data)
-        }
-      } catch (err) {
-        if (axios.isCancel(err) || (err instanceof Error && err.name === 'CanceledError')) {
-          return
-        }
-        if (currentRequestId === requestIdRef.current) {
-          setError(getErrorMessage(err))
-        }
-      } finally {
-        if (currentRequestId === requestIdRef.current) {
-          setLoading(false)
-        }
+      if (requestId === requestIdRef.current) {
+        setEvents((prev) => (append ? [...prev, ...data.events] : data.events))
+        setPage(data.page)
+        setTotal(data.total)
+        setHasMore(data.hasMore)
+      }
+    } catch (err) {
+      if (axios.isCancel(err) || (err instanceof Error && err.name === 'CanceledError')) {
+        return
+      }
+      if (requestId === requestIdRef.current) {
+        setError(getErrorMessage(err))
+      }
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setLoading(false)
+        setLoadingMore(false)
       }
     }
+  }
 
-    void fetchEvents()
+  // Fetch page 1 whenever URL search/category changes, cancelling stale requests
+  useEffect(() => {
+    activeControllerRef.current?.abort()
+    const controller = new AbortController()
+    activeControllerRef.current = controller
+    const currentRequestId = ++requestIdRef.current
+
+    setLoading(true)
+    setLoadingMore(false)
+    setError('')
+    setPage(1)
+
+    void fetchPage(1, false, controller.signal, currentRequestId)
 
     return () => {
       controller.abort()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlSearch, urlCategory])
+
+  const handleLoadMore = () => {
+    if (loadingMore || !hasMore) return
+    activeControllerRef.current?.abort()
+    const controller = new AbortController()
+    activeControllerRef.current = controller
+    const currentRequestId = ++requestIdRef.current
+
+    setLoadingMore(true)
+    void fetchPage(page + 1, true, controller.signal, currentRequestId)
+  }
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -259,10 +299,22 @@ export default function EventList() {
         </Alert>
       )}
 
+      {/* Results count summary */}
+      {!loading && !error && events.length > 0 && (
+        <div className="mb-4 flex items-center justify-between text-xs sm:text-sm text-gray-500">
+          <span>
+            Showing <span className="font-semibold text-gray-700">{events.length}</span> of{' '}
+            <span className="font-semibold text-gray-700">{total}</span> upcoming event{total !== 1 ? 's' : ''}
+            {urlCategory !== 'All' ? ` in ${urlCategory}` : ''}
+            {urlSearch.trim() ? ` matching "${urlSearch.trim()}"` : ''}
+          </span>
+        </div>
+      )}
+
       {/* Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {loading
-          ? Array.from({ length: 3 }).map((_, i) => <EventCardSkeleton key={i} />)
+          ? Array.from({ length: 6 }).map((_, i) => <EventCardSkeleton key={i} />)
           : events.length === 0 && !error
           ? (
             <div className="col-span-full text-center py-20">
@@ -302,6 +354,24 @@ export default function EventList() {
           ))
         }
       </div>
+
+      {/* Load more pagination */}
+      {!loading && hasMore && (
+        <div className="mt-10 flex flex-col items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={handleLoadMore}
+            disabled={loadingMore}
+            id="load-more-events-btn"
+            className="min-w-[200px] gap-2 border-brand-200 text-brand-700 hover:bg-brand-50 hover:border-brand-300"
+          >
+            {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />}
+            {loadingMore ? 'Loading more…' : `Load more events (${total - events.length} remaining)`}
+          </Button>
+        </div>
+      )}
     </main>
   )
 }
