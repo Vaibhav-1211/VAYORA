@@ -77,7 +77,7 @@ Open http://localhost:5173 in your browser.
 |---|---|---|---|---|
 | POST | `/api/auth/register` | No | `{ name, email, password }` | `{ token, user }` |
 | POST | `/api/auth/login` | No | `{ email, password }` | `{ token, user }` |
-| GET | `/api/events` | No | Query: `search`, `category`, `city`, `page`, `limit`, `includePast` | `EventWithAvailability[]` (or `{ events, total, page, limit, totalPages, hasMore }` when `page`/`limit` is passed) |
+| GET | `/api/events` | No | Query: `search`, `category`, `city`, `page`, `limit`, `includePast` | Plain JSON array `EventWithAvailability[]` without `page`/`limit`; `{ events, total, page, limit, totalPages, hasMore }` with `page` or `limit` |
 | GET | `/api/events/:id` | No | — | `Event + seats[]` |
 | POST | `/api/reserve` | Yes | `{ eventId, seatNumbers[] }` | `{ reservationId, expiresAt, seatNumbers }` |
 | POST | `/api/bookings` | Yes | `{ reservationId }` | `{ message, seatNumbers, eventId }` |
@@ -85,12 +85,14 @@ Open http://localhost:5173 in your browser.
 
 Auth endpoints return a JWT Bearer token. Protected routes require `Authorization: Bearer <token>` header.
 
+- **`GET /api/events` response shape**: Returns a plain JSON array (`EventWithAvailability[]`) when called without `page` or `limit` (backward-compatible), and returns `{ events, total, page, limit, totalPages, hasMore }` when `page` or `limit` is passed.
+
 ---
 
 ## Seed Data
 
 ### Safe upsert (`npm run seed`)
-Running `npm run seed` upserts **25 upcoming events** (the original 3 plus 22 Indian events across Mumbai, Delhi, Bengaluru, Ahmedabad, Pune, Hyderabad, Chennai, Kolkata, Goa, and Jaipur) with varied capacities (`30`–`120` seats per event, rows `A`–`J` × `1`–`12`):
+Running `npm run seed` upserts **25 upcoming events** (the original 3 plus 22 fictional Indian events across Mumbai, Delhi, Bengaluru, Ahmedabad, Pune, Hyderabad, Chennai, Kolkata, Goa, and Jaipur) with varied capacities (`30`–`120` seats per event, rows `A`–`J` × `1`–`12`):
 - **Idempotent & non-destructive**: matches existing events by `slug` or `name`, creates missing events/seats, and **never deletes** existing users, reservations, bookings, or seats. Safe to run multiple times.
 - All seats start with `status: "available"`.
 
@@ -102,6 +104,7 @@ Running `npm run seed` upserts **25 upcoming events** (the original 3 plus 22 In
 ## Assumptions
 
 - User identity is taken from the JWT `id` claim — no multi-device conflict handling
+- Event `price` (in INR) is **display-only** on event cards and is not used to compute totals during seat reservation or booking confirmation
 - Seats are generated at seed time; there is no admin UI to add seats dynamically
 - Reservation TTL is **10 minutes**, enforced via:
   1. Backend validation on `POST /api/bookings` (`expiresAt < now → 400`)
