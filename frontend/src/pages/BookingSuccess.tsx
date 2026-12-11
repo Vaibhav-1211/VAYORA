@@ -8,6 +8,8 @@ interface LocationState {
   seatNumbers: string[]
   eventName: string
   eventId: string
+  pricePerSeat?: number
+  totalPrice?: number
 }
 
 // Confetti particle colors
@@ -83,6 +85,8 @@ export default function BookingSuccess() {
         <BookingConfirmation
           seatNumbers={state.seatNumbers}
           eventName={state.eventName}
+          pricePerSeat={state.pricePerSeat}
+          totalPrice={state.totalPrice}
         />
 
         <div className="mt-8 flex flex-col sm:flex-row gap-3">
