@@ -1,24 +1,23 @@
 import { Router, Response } from 'express';
+import mongoose from 'mongoose';
+import Event from '../models/Event';
 import Seat from '../models/Seat';
 import Reservation from '../models/Reservation';
 import { protect, AuthRequest } from '../middleware/auth';
-import mongoose from 'mongoose';
 import { cleanupExpiredReservations } from '../utils/cleanupExpiredReservations';
 
 const router = Router();
 
+const HOLD_DURATION_MS = 10 * 60 * 1000;
+
 /**
  * POST /api/reserve  (protected)
  *
- * Double-booking prevention uses OPTIMISTIC LOCKING (Option A):
- *   - updateMany filters on status: 'available' so only truly-available seats are updated.
- *   - We then check modifiedCount === requested count.
- *   - If counts differ, some seats were already taken; we roll back the partial update.
- *
- * To switch to Option B (replica set + transactions), replace the updateMany block with:
- *   const session = await mongoose.startSession();
- *   await session.withTransaction(async () => { ... });
- *   await session.endSession();
+ * Double-booking prevention uses atomic conditional updateMany with a per-attempt reservationId:
+ *   - Only seats with status 'available' OR expired hold (status 'reserved' & holdExpiresAt < now)
+ *     are claimed and stamped with this request's reservationId + holdExpiresAt.
+ *   - If modifiedCount !== uniqueSeatNumbers.length, only seats stamped with THIS reservationId
+ *     are rolled back, so concurrent holds by other users can never be overwritten.
  */
 router.post('/', protect, async (req: AuthRequest, res: Response): Promise<void> => {
   const { eventId, seatNumbers } = req.body;
@@ -28,73 +27,123 @@ router.post('/', protect, async (req: AuthRequest, res: Response): Promise<void>
     return;
   }
 
+  if (!mongoose.Types.ObjectId.isValid(String(eventId))) {
+    res.status(400).json({ message: 'Invalid eventId format' });
+    return;
+  }
+
+  const uniqueSeatNumbers = [...new Set(seatNumbers.map((s) => String(s).trim()).filter(Boolean))];
+  if (uniqueSeatNumbers.length === 0) {
+    res.status(400).json({ message: 'seatNumbers[] must contain at least one valid seat' });
+    return;
+  }
+
+  const eventObjectId = new mongoose.Types.ObjectId(String(eventId));
+  const reservationId = new mongoose.Types.ObjectId();
+
   try {
-    // Release any seats whose reservation has expired before checking availability
     await cleanupExpiredReservations();
 
-    // Verify all seats exist and belong to this event
-    const seatsInDB = await Seat.find({
-      eventId: new mongoose.Types.ObjectId(eventId),
-      seatNumber: { $in: seatNumbers },
+    const event = await Event.findById(eventObjectId);
+    if (!event) {
+      res.status(404).json({ message: 'Event not found' });
+      return;
+    }
+
+    const existingSeatCount = await Seat.countDocuments({
+      eventId: eventObjectId,
+      seatNumber: { $in: uniqueSeatNumbers },
     });
 
-    if (seatsInDB.length !== seatNumbers.length) {
+    if (existingSeatCount !== uniqueSeatNumbers.length) {
       res.status(400).json({ message: 'One or more seat numbers are invalid for this event' });
       return;
     }
 
-    // Optimistic lock: only update seats that are still 'available'
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + HOLD_DURATION_MS);
+
     const updateResult = await Seat.updateMany(
       {
-        eventId: new mongoose.Types.ObjectId(eventId),
-        seatNumber: { $in: seatNumbers },
-        status: 'available',
+        eventId: eventObjectId,
+        seatNumber: { $in: uniqueSeatNumbers },
+        $or: [
+          { status: 'available' },
+          { status: 'reserved', holdExpiresAt: { $lt: now } },
+        ],
       },
-      { $set: { status: 'reserved' } }
+      {
+        $set: {
+          status: 'reserved',
+          holdExpiresAt: expiresAt,
+          reservationId,
+        },
+      }
     );
 
-    if (updateResult.modifiedCount !== seatNumbers.length) {
-      // Some seats were already taken — identify which ones and roll back
-      const takenSeats = seatsInDB
+    if (updateResult.modifiedCount !== uniqueSeatNumbers.length) {
+      // Roll back ONLY seats claimed by this failed attempt
+      await Seat.updateMany(
+        {
+          eventId: eventObjectId,
+          reservationId,
+          status: 'reserved',
+        },
+        {
+          $set: { status: 'available' },
+          $unset: { holdExpiresAt: 1, reservationId: 1 },
+        }
+      );
+
+      const currentSeats = await Seat.find({
+        eventId: eventObjectId,
+        seatNumber: { $in: uniqueSeatNumbers },
+      });
+      const takenSeats = currentSeats
         .filter((s) => s.status !== 'available')
         .map((s) => s.seatNumber);
 
-      // Roll back seats that were successfully updated
-      const successfullyUpdated = seatsInDB
-        .filter((s) => s.status === 'available')
-        .map((s) => s.seatNumber);
-
-      if (successfullyUpdated.length > 0) {
-        await Seat.updateMany(
-          {
-            eventId: new mongoose.Types.ObjectId(eventId),
-            seatNumber: { $in: successfullyUpdated },
-            status: 'reserved',
-          },
-          { $set: { status: 'available' } }
-        );
-      }
-
-      res.status(400).json({
+      res.status(409).json({
         message: 'Some seats are no longer available',
         takenSeats,
       });
       return;
     }
 
-    // Create reservation with 10-minute expiry
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-    const reservation = await Reservation.create({
-      userId: new mongoose.Types.ObjectId(req.userId),
-      eventId: new mongoose.Types.ObjectId(eventId),
-      seatNumbers,
-      expiresAt,
-    });
+    let reservation;
+    try {
+      reservation = await Reservation.create({
+        _id: reservationId,
+        userId: new mongoose.Types.ObjectId(req.userId),
+        eventId: eventObjectId,
+        seatNumbers: uniqueSeatNumbers,
+        expiresAt,
+      });
+    } catch (createErr) {
+      // Roll back seat hold if Reservation document creation fails
+      await Seat.updateMany(
+        {
+          eventId: eventObjectId,
+          reservationId,
+          status: 'reserved',
+        },
+        {
+          $set: { status: 'available' },
+          $unset: { holdExpiresAt: 1, reservationId: 1 },
+        }
+      );
+      throw createErr;
+    }
+
+    const pricePerSeat = event.price ?? 0;
+    const totalPrice = pricePerSeat * uniqueSeatNumbers.length;
 
     res.status(201).json({
       reservationId: reservation._id,
       expiresAt: reservation.expiresAt,
       seatNumbers: reservation.seatNumbers,
+      pricePerSeat,
+      totalPrice,
     });
   } catch (err) {
     console.error('Reserve error:', err);
@@ -105,38 +154,40 @@ router.post('/', protect, async (req: AuthRequest, res: Response): Promise<void>
 /**
  * DELETE /api/reserve/:reservationId  (protected)
  *
- * Explicitly cancels a reservation made by the authenticated user:
- *   - Resets the reserved seats back to 'available'.
- *   - Deletes the Reservation document.
- *
- * Called when the user clicks "Cancel & start over" or when the countdown
- * timer hits 00:00, ensuring the backend always reflects the true seat state.
+ * Explicitly cancels a reservation made by the authenticated user and releases its seats.
  */
 router.delete('/:reservationId', protect, async (req: AuthRequest, res: Response): Promise<void> => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.reservationId)) {
+    res.status(400).json({ message: 'Invalid reservation ID format' });
+    return;
+  }
+
   try {
-    const reservation = await Reservation.findOne({
+    const reservation = await Reservation.findOneAndDelete({
       _id: req.params.reservationId,
       userId: req.userId,
     });
 
     if (!reservation) {
-      // Already deleted (TTL or prior cancel) — treat as success to avoid noisy 404s
       res.status(404).json({ message: 'Reservation not found' });
       return;
     }
 
-    // Reset seats back to available
     await Seat.updateMany(
       {
         eventId: reservation.eventId,
         seatNumber: { $in: reservation.seatNumbers },
         status: 'reserved',
+        $or: [
+          { reservationId: reservation._id },
+          { reservationId: { $exists: false } },
+        ],
       },
-      { $set: { status: 'available' } }
+      {
+        $set: { status: 'available' },
+        $unset: { holdExpiresAt: 1, reservationId: 1 },
+      }
     );
-
-    // Delete the reservation
-    await Reservation.deleteOne({ _id: reservation._id });
 
     res.json({ message: 'Reservation cancelled, seats released' });
   } catch (err) {

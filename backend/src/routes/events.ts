@@ -13,6 +13,9 @@ function escapeRegex(value: string): string {
 // GET /api/events — list upcoming events with computed availableSeats (supports search, category, city, pagination)
 router.get('/', async (req: Request, res: Response): Promise<void> => {
   try {
+    // Release any expired holds so availability counts stay accurate after restarts/idle periods
+    await cleanupExpiredReservations();
+
     const rawSearch = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
     const rawCategory = typeof req.query.category === 'string' ? req.query.category.trim().slice(0, 60) : '';
     const rawCity = typeof req.query.city === 'string' ? req.query.city.trim().slice(0, 60) : '';

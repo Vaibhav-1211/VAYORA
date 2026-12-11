@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import Event from '../models/Event';
 import Seat from '../models/Seat';
 import Reservation from '../models/Reservation';
+import Booking from '../models/Booking';
 import User from '../models/User';
 
 dotenv.config();
@@ -458,8 +459,9 @@ async function seed(): Promise<void> {
   console.log('✅ Connected to MongoDB');
 
   if (isReset) {
-    console.log('⚠️  RESET MODE (--reset): wiping Users, Reservations, Seats, and Events...');
+    console.log('⚠️  RESET MODE (--reset): wiping Users, Reservations, Bookings, Seats, and Events...');
     await Promise.all([
+      Booking.deleteMany({}),
       Reservation.deleteMany({}),
       Seat.deleteMany({}),
       Event.deleteMany({}),
@@ -468,6 +470,17 @@ async function seed(): Promise<void> {
     console.log('🗑️  Existing collections cleared.');
   } else {
     console.log('🌱 Running safe upsert seed (preserving existing users, bookings, and seats)...');
+  }
+
+  const demoEmail = 'demo@vayora.app';
+  const existingDemo = await User.findOne({ email: demoEmail });
+  if (!existingDemo) {
+    await User.create({
+      name: 'Demo User',
+      email: demoEmail,
+      password: 'Demo@1234',
+    });
+    console.log('  ✓ Created demo user: demo@vayora.app');
   }
 
   await dropUnusedTextIndexes();

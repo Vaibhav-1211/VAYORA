@@ -17,6 +17,9 @@ interface EventDetail {
   _id: string
   name: string
   description: string
+  category?: string
+  city?: string
+  price?: number
   dateTime: string
   venue: string
   totalSeats: number
@@ -28,6 +31,8 @@ interface ReservationResponse {
   reservationId: string
   expiresAt: string
   seatNumbers: string[]
+  pricePerSeat?: number
+  totalPrice?: number
 }
 
 function SeatGridSkeleton() {
@@ -57,6 +62,7 @@ export default function EventDetail() {
   const [selectedSeats, setSelectedSeats] = useState<string[]>([])
   const [reservationId, setReservationId] = useState<string | null>(null)
   const [expiresAt, setExpiresAt]       = useState<string>('')
+  const [reservedTotal, setReservedTotal] = useState<number | null>(null)
   const [reserving, setReserving]       = useState(false)
   const [confirming, setConfirming]     = useState(false)
   const [reserveError, setReserveError] = useState('')
@@ -100,6 +106,7 @@ export default function EventDetail() {
       })
       setReservationId(data.reservationId)
       setExpiresAt(data.expiresAt)
+      setReservedTotal(typeof data.totalPrice === 'number' ? data.totalPrice : null)
       setPageState('RESERVED')
       toast({ title: 'Seats reserved!', description: `You have 10 minutes to confirm your booking.`, variant: 'success' })
     } catch (err) {
@@ -121,7 +128,14 @@ export default function EventDetail() {
     setConfirmError('')
     setConfirming(true)
     try {
-      const { data } = await api.post<{ message: string; seatNumbers: string[]; eventId: string }>(
+      const { data } = await api.post<{
+        bookingId?: string
+        message: string
+        seatNumbers: string[]
+        eventId: string
+        pricePerSeat?: number
+        totalPrice?: number
+      }>(
         '/bookings',
         { reservationId }
       )
@@ -130,6 +144,8 @@ export default function EventDetail() {
           seatNumbers: data.seatNumbers,
           eventName: event?.name ?? 'Event',
           eventId: data.eventId,
+          pricePerSeat: data.pricePerSeat,
+          totalPrice: data.totalPrice,
         },
       })
     } catch (err) {
@@ -159,6 +175,7 @@ export default function EventDetail() {
     setSelectedSeats([])
     setPageState('SELECTING')
     setExpiresAt('')
+    setReservedTotal(null)
     setIsExpired(false)
     setReserveError('')
     setConfirmError('')
@@ -239,6 +256,11 @@ export default function EventDetail() {
               <Badge variant={availableCount === 0 ? 'danger' : availableCount <= 10 ? 'warning' : 'success'}>
                 {availableCount === 0 ? 'Sold Out' : `${availableCount} seats available`}
               </Badge>
+              {typeof event.price === 'number' && (
+                <span className="font-semibold text-gray-900">
+                  ₹{event.price.toLocaleString('en-IN')} / seat
+                </span>
+              )}
             </div>
           </div>
 
@@ -274,16 +296,35 @@ export default function EventDetail() {
                 {selectedSeats.length === 0 ? (
                   <p className="text-sm text-gray-400">Click available seats on the grid to select them.</p>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {selectedSeats.map((s) => (
-                      <span
-                        key={s}
-                        className="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-700 text-xs font-semibold"
-                      >
-                        {s}
-                      </span>
-                    ))}
-                  </div>
+                  <>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedSeats.map((s) => (
+                        <span
+                          key={s}
+                          className="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-700 text-xs font-semibold"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                    {typeof event.price === 'number' && (
+                      <div className="pt-3 border-t border-gray-100 space-y-1">
+                        <div className="flex items-center justify-between text-xs text-gray-500">
+                          <span>
+                            ₹{event.price.toLocaleString('en-IN')} × {selectedSeats.length} seat
+                            {selectedSeats.length !== 1 ? 's' : ''}
+                          </span>
+                          <span>₹{(event.price * selectedSeats.length).toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-sm font-bold text-gray-900">
+                          <span>Total</span>
+                          <span id="selection-total-price">
+                            ₹{(event.price * selectedSeats.length).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
                 <Button
                   className="w-full gap-2 h-11"
@@ -318,6 +359,15 @@ export default function EventDetail() {
                     ))}
                   </div>
                 </div>
+
+                {typeof event.price === 'number' && (
+                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-sm font-bold text-gray-900">
+                    <span>Total Amount</span>
+                    <span id="reserved-total-price">
+                      ₹{(reservedTotal ?? event.price * selectedSeats.length).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
 
                 {confirmError && (
                   <Alert variant="destructive">
