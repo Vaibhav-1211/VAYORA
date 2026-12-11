@@ -11,6 +11,7 @@ const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/vayora';
 
 interface SeedEventSpec {
   slug: string;
+  legacySlugs?: string[];
   name: string;
   description: string;
   category: string;
@@ -79,16 +80,17 @@ const SEED_EVENTS: SeedEventSpec[] = [
     imageUrl: 'https://images.unsplash.com/photo-1527224538127-2104bb71c51b?w=800',
   },
 
-  // --- 22 new realistic events across Indian cities & categories ---
+  // --- 22 fictional events across Indian cities & categories ---
   {
-    slug: 'arijit-singh-live-mumbai',
-    name: 'Arijit Singh Live in Concert — Mumbai',
+    slug: 'aarav-mehta-live-mumbai',
+    legacySlugs: ['arijit-singh-live-mumbai'],
+    name: 'Aarav Mehta Live in Concert — Mumbai',
     description:
       'An unforgettable open-air symphony night featuring soulful ballads, full live orchestra arrangements, and dazzling stage visuals in the heart of BKC.',
     category: 'Music',
     city: 'Mumbai',
     price: 2999,
-    venue: 'Jio World Garden, BKC, Mumbai',
+    venue: 'BKC Open-Air Amphitheatre, Mumbai',
     daysFromNow: 7,
     hourUtc: 14,
     rows: 10,
@@ -96,14 +98,15 @@ const SEED_EVENTS: SeedEventSpec[] = [
     imageUrl: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800',
   },
   {
-    slug: 'zakir-khan-tathastu-bengaluru',
-    name: 'Zakir Khan: Tathastu Live',
+    slug: 'kabir-sharma-kahani-unplugged-bengaluru',
+    legacySlugs: ['zakir-khan-tathastu-bengaluru'],
+    name: 'Kabir Sharma: Kahani Unplugged Live',
     description:
-      'India’s beloved storyteller brings his signature warmth, sharp observational humor, and nostalgic anecdotes to Bengaluru for one special evening.',
+      'A beloved storyteller brings his signature warmth, sharp observational humor, and nostalgic anecdotes to Bengaluru for one special evening.',
     category: 'Comedy',
     city: 'Bengaluru',
     price: 999,
-    venue: 'Good Shepherd Auditorium, Bengaluru',
+    venue: 'Indiranagar Civic Auditorium, Bengaluru',
     daysFromNow: 10,
     hourUtc: 14,
     rows: 8,
@@ -114,11 +117,11 @@ const SEED_EVENTS: SeedEventSpec[] = [
     slug: 'delhi-street-food-craft-carnival',
     name: 'Delhi Street Food & Craft Carnival',
     description:
-      'Over 60 iconic purani Dilli chaat stalls, artisanal desserts, live indie acoustic bands, and weekend family fun under festoon lights.',
+      'Over 60 classic Old Delhi chaat stalls, artisanal desserts, live indie acoustic bands, and weekend family fun under festoon lights.',
     category: 'Food',
     city: 'Delhi',
     price: 499,
-    venue: 'JLN Stadium Lawns, New Delhi',
+    venue: 'Central Capital Lawns, New Delhi',
     daysFromNow: 12,
     hourUtc: 11,
     rows: 10,
@@ -133,7 +136,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     category: 'Sports',
     city: 'Ahmedabad',
     price: 1499,
-    venue: 'Narendra Modi Stadium Pavilion, Ahmedabad',
+    venue: 'Motera Cricket Stadium Pavilion, Ahmedabad',
     daysFromNow: 15,
     hourUtc: 14,
     rows: 10,
@@ -156,8 +159,9 @@ const SEED_EVENTS: SeedEventSpec[] = [
     imageUrl: 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=800',
   },
   {
-    slug: 'sunburn-sunset-sessions-goa',
-    name: 'Sunburn Sunset Sessions: Vagator Beach',
+    slug: 'coastal-beats-sunset-sessions-goa',
+    legacySlugs: ['sunburn-sunset-sessions-goa'],
+    name: 'Coastal Beats Sunset Sessions: Vagator Beach',
     description:
       'Golden-hour electronic sets overlooking the Arabian Sea with international DJs, immersive laser choreography, and coastal pop-ups.',
     category: 'Festival',
@@ -178,7 +182,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     category: 'Conference',
     city: 'Hyderabad',
     price: 3499,
-    venue: 'HICC Novotel, HITEC City, Hyderabad',
+    venue: 'HITEC Convention Centre, Hyderabad',
     daysFromNow: 26,
     hourUtc: 4,
     rows: 8,
@@ -193,7 +197,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     category: 'Music',
     city: 'Chennai',
     price: 899,
-    venue: 'Music Academy, Alwarpet, Chennai',
+    venue: 'Alwarpet Heritage Music Hall, Chennai',
     daysFromNow: 31,
     hourUtc: 13,
     rows: 6,
@@ -201,14 +205,15 @@ const SEED_EVENTS: SeedEventSpec[] = [
     imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800',
   },
   {
-    slug: 'tagore-red-oleanders-kolkata',
-    name: "Tagore's Red Oleanders — Modern Stage Adaptation",
+    slug: 'banyan-tree-modern-stage-kolkata',
+    legacySlugs: ['tagore-red-oleanders-kolkata'],
+    name: 'The Banyan Tree — Modern Stage Adaptation',
     description:
-      'A visually arresting contemporary theatrical retelling of Rabindranath Tagore’s Raktakarabi with live percussive score and dramatic lighting.',
+      'A visually arresting contemporary theatrical drama exploring memory and ambition with a live percussive score and dramatic lighting.',
     category: 'Theatre',
     city: 'Kolkata',
     price: 650,
-    venue: 'Rabindra Sadan, Kolkata',
+    venue: 'Maidan Performing Arts Centre, Kolkata',
     daysFromNow: 34,
     hourUtc: 13,
     rows: 6,
@@ -219,11 +224,11 @@ const SEED_EVENTS: SeedEventSpec[] = [
     slug: 'jaipur-heritage-folk-sufi-nights',
     name: 'Jaipur Heritage Folk & Sufi Nights',
     description:
-      'Manganiyar ensembles, qawwali vocalists, Rajasthani puppet theatre, and artisan craft bazaars inside an iconic courtyard venue.',
+      'Traditional Rajasthani folk ensembles, Sufi vocalists, classical puppet theatre, and artisan craft bazaars inside an open-air courtyard venue.',
     category: 'Festival',
     city: 'Jaipur',
     price: 1100,
-    venue: 'Jawahar Kala Kendra, Jaipur',
+    venue: 'Pink City Cultural Courtyard, Jaipur',
     daysFromNow: 39,
     hourUtc: 13,
     rows: 8,
@@ -231,14 +236,15 @@ const SEED_EVENTS: SeedEventSpec[] = [
     imageUrl: 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800',
   },
   {
-    slug: 'mughal-e-azam-broadway-mumbai',
-    name: 'Mughal-e-Azam: The Broadway Musical',
+    slug: 'imperial-courtyard-stage-musical-mumbai',
+    legacySlugs: ['mughal-e-azam-broadway-mumbai'],
+    name: 'The Imperial Courtyard: Grand Stage Musical',
     description:
-      'Grand theatrical spectacle featuring live classical choreography, opulent costumes by Manish Malhotra, and timeless musical scores.',
+      'Grand theatrical spectacle featuring live classical choreography, opulent handwoven costumes, and an original orchestral score.',
     category: 'Theatre',
     city: 'Mumbai',
     price: 2499,
-    venue: 'Nita Mukesh Ambani Cultural Centre, Mumbai',
+    venue: 'Nariman Point Performing Arts Centre, Mumbai',
     daysFromNow: 44,
     hourUtc: 14,
     rows: 8,
@@ -253,7 +259,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     category: 'Conference',
     city: 'Bengaluru',
     price: 1799,
-    venue: 'Bangalore International Exhibition Centre, Bengaluru',
+    venue: 'Whitefield Tech Exhibition Hall, Bengaluru',
     daysFromNow: 49,
     hourUtc: 5,
     rows: 8,
@@ -261,14 +267,15 @@ const SEED_EVENTS: SeedEventSpec[] = [
     imageUrl: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=800',
   },
   {
-    slug: 'abhishek-upmanyu-toxic-delhi',
-    name: 'Abhishek Upmanyu: Toxic Tour Delhi',
+    slug: 'rohan-deshmukh-late-night-laughs-delhi',
+    legacySlugs: ['abhishek-upmanyu-toxic-delhi'],
+    name: 'Rohan Deshmukh: Late Night Laughs Delhi',
     description:
       'Brand-new 90-minute stand-up comedy hour packed with razor-sharp crowd work, relatable chaos, and rapid-fire punchlines.',
     category: 'Comedy',
     city: 'Delhi',
     price: 1199,
-    venue: 'Siri Fort Auditorium, New Delhi',
+    venue: 'Hauz Khas Comedy Theatre, New Delhi',
     daysFromNow: 54,
     hourUtc: 14,
     rows: 8,
@@ -276,14 +283,15 @@ const SEED_EVENTS: SeedEventSpec[] = [
     imageUrl: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=800',
   },
   {
-    slug: 'nh7-acoustic-indie-pune',
-    name: 'NH7 Acoustic Indie Evening',
+    slug: 'deccan-meadow-acoustic-indie-pune',
+    legacySlugs: ['nh7-acoustic-indie-pune'],
+    name: 'Deccan Meadow Acoustic Indie Evening',
     description:
-      'Intimate sunset lawns featuring top Indian indie singer-songwriters, vinyl listening corners, and craft beverage bars.',
+      'Intimate sunset lawns featuring independent singer-songwriters, vinyl listening corners, and craft beverage bars.',
     category: 'Music',
     city: 'Pune',
     price: 1599,
-    venue: 'Mahalakshmi Lawns, Pune',
+    venue: 'Viman Nagar Open Lawns, Pune',
     daysFromNow: 59,
     hourUtc: 12,
     rows: 10,
@@ -298,7 +306,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     category: 'Food',
     city: 'Hyderabad',
     price: 799,
-    venue: 'Shilparamam Amphitheatre, Hyderabad',
+    venue: 'Charminar Culinary Courtyard, Hyderabad',
     daysFromNow: 64,
     hourUtc: 12,
     rows: 6,
@@ -313,7 +321,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     category: 'Family',
     city: 'Chennai',
     price: 550,
-    venue: 'Birla Planetarium Lawns, Chennai',
+    venue: 'Adyar Science & Planetarium Lawns, Chennai',
     daysFromNow: 70,
     hourUtc: 5,
     rows: 5,
@@ -339,7 +347,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     slug: 'specialty-pourover-coffee-ahmedabad',
     name: 'Specialty Pour-Over Coffee & Latte Art Lab',
     description:
-      'Small-group sensory cupping and V60 brewing workshop featuring Chikmagalur single-estate micro-lots and free-pour latte techniques.',
+      'Small-group sensory cupping and pour-over brewing workshop featuring single-estate micro-lots and free-pour latte techniques.',
     category: 'Workshop',
     city: 'Ahmedabad',
     price: 850,
@@ -354,7 +362,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     slug: 'konkan-seafood-heritage-goa',
     name: 'Konkan Coastal Seafood & Heritage Fest',
     description:
-      'Beachfront celebration of Goan Saraswat and coastal kitchens, live brass bands, spice walks, and sunset chef cook-offs.',
+      'Beachfront celebration of Goan coastal kitchens, live brass bands, spice walks, and sunset chef cook-offs.',
     category: 'Food',
     city: 'Goa',
     price: 1250,
@@ -373,7 +381,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     category: 'Family',
     city: 'Jaipur',
     price: 450,
-    venue: 'Chokhi Dhani Cultural Arena, Jaipur',
+    venue: 'Amer Courtyard Cultural Arena, Jaipur',
     daysFromNow: 96,
     hourUtc: 12,
     rows: 6,
@@ -384,11 +392,11 @@ const SEED_EVENTS: SeedEventSpec[] = [
     slug: 'mumbai-pro-badminton-finals',
     name: 'Mumbai Pro Badminton Invitational Finals',
     description:
-      'Top national and international shuttlers face off in high-speed singles and doubles finals inside the air-conditioned NSCI Dome.',
+      'Top national and international shuttlers face off in high-speed singles and doubles finals inside a premier indoor arena.',
     category: 'Sports',
     city: 'Mumbai',
     price: 1399,
-    venue: 'NSCI Dome, Worli, Mumbai',
+    venue: 'Worli Indoor Sports Arena, Mumbai',
     daysFromNow: 104,
     hourUtc: 12,
     rows: 8,
@@ -403,7 +411,7 @@ const SEED_EVENTS: SeedEventSpec[] = [
     category: 'Workshop',
     city: 'Bengaluru',
     price: 1999,
-    venue: '91springboard Indiranagar, Bengaluru',
+    venue: 'Indiranagar Makerspace Hub, Bengaluru',
     daysFromNow: 112,
     hourUtc: 5,
     rows: 5,
@@ -433,6 +441,16 @@ const generateSeats = (
   return seats;
 };
 
+async function dropUnusedTextIndexes(): Promise<void> {
+  const indexes = await Event.collection.indexes();
+  for (const idx of indexes) {
+    if (idx.name && idx.textIndexVersion !== undefined) {
+      await Event.collection.dropIndex(idx.name);
+      console.log(`🧹 Dropped unused text index: ${idx.name}`);
+    }
+  }
+}
+
 async function seed(): Promise<void> {
   const isReset = process.argv.includes('--reset');
 
@@ -452,17 +470,25 @@ async function seed(): Promise<void> {
     console.log('🌱 Running safe upsert seed (preserving existing users, bookings, and seats)...');
   }
 
+  await dropUnusedTextIndexes();
+
   let createdCount = 0;
   let updatedCount = 0;
+  let renamedCount = 0;
   const now = new Date();
 
   for (const spec of SEED_EVENTS) {
     const totalSeats = spec.rows * spec.cols;
+    const slugCandidates = [spec.slug, ...(spec.legacySlugs ?? [])];
     const existing = await Event.findOne({
-      $or: [{ slug: spec.slug }, { name: spec.name }],
+      $or: [{ slug: { $in: slugCandidates } }, { name: spec.name }],
     });
 
     if (existing) {
+      const wasRenamed = existing.name !== spec.name || existing.slug !== spec.slug;
+      const previousName = existing.name;
+
+      existing.name = spec.name;
       existing.slug = spec.slug;
       existing.category = spec.category;
       existing.city = spec.city;
@@ -477,6 +503,11 @@ async function seed(): Promise<void> {
       }
 
       await existing.save();
+
+      if (wasRenamed) {
+        console.log(`  ↻ Renamed "${previousName}" → "${existing.name}" (seats/bookings preserved)`);
+        renamedCount++;
+      }
 
       const existingSeatCount = await Seat.countDocuments({ eventId: existing._id });
       if (existingSeatCount === 0) {
@@ -510,7 +541,9 @@ async function seed(): Promise<void> {
   const totalEvents = await Event.countDocuments();
   const totalSeats = await Seat.countDocuments();
   console.log('');
-  console.log(`✅ Seed complete! Created: ${createdCount}, Upserted existing: ${updatedCount}.`);
+  console.log(
+    `✅ Seed complete! Created: ${createdCount}, Upserted existing: ${updatedCount}, Renamed in-place: ${renamedCount}.`
+  );
   console.log(`   Database now has ${totalEvents} events and ${totalSeats} seats.`);
   await mongoose.disconnect();
 }
