@@ -1,17 +1,51 @@
-# VAYORA — Event Ticket Booking App
+# VAYORA — Event Ticket Booking Platform
 
-A full-stack event ticket booking web application with seat reservation, countdown timers, and booking confirmation.
+A full-stack event discovery and seat-reservation web app built to prevent double bookings and recover abandoned seat holds safely across server restarts.
 
-## Project Overview
+[![CI](https://github.com/Vaibhav-1211/vyora/actions/workflows/ci.yml/badge.svg)](https://github.com/Vaibhav-1211/vyora/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS-06B6D4?logo=tailwindcss&logoColor=white)
 
-VAYORA lets users:
-- Browse upcoming events with real-time available seat counts
-- View an interactive seat map and select multiple seats
-- Reserve seats (held for 10 minutes via a countdown timer)
-- Confirm their booking — seats marked permanently as booked in MongoDB
-- See a confetti-animated booking success screen
+---
 
-Double-booking is prevented via **optimistic locking** — `updateMany` with a status filter, checking `modifiedCount` against requested count.
+## Live Demo
+
+- **Web App**: `[Live Demo URL — Vercel](https://your-vayora-app.vercel.app)`
+- **API Health**: `[API Health URL — Render](https://your-vayora-api.onrender.com/api/health)`
+
+> **Note:** Backend runs on a free tier; the first load may take up to a minute.
+
+### Demo Account
+
+- **Email:** `demo@vayora.app`
+- **Password:** `Demo@1234`
+
+---
+
+## Screenshots & Walkthrough
+
+> Add local captures under `docs/screenshots/` before publishing.
+
+| Home & Search | Interactive Seat Map | Booking Confirmation |
+|---|---|---|
+| ![Home and Search](docs/screenshots/home.png) | ![Seat Selection](docs/screenshots/seat-selection.png) | ![Booking Success](docs/screenshots/booking-success.png) |
+
+**End-to-End Booking Flow (GIF Placeholder):**
+
+![Booking Flow Walkthrough](docs/screenshots/booking-flow.gif)
+
+---
+
+## Features
+
+- **Real-Time Event Search & Filters**: Debounced search (`350ms`) across event name, venue, city, category, and description, with URL query persistence (`?search=...&category=...`), category chips, `AbortController` stale-request cancellation, and `"Load more events"` pagination.
+- **Interactive Seat Map**: Visual seat grid supporting varied capacities (`30`–`120` seats) with live `available`, `reserved`, and `booked` states, mobile horizontal scrolling, and dynamic price calculation (`price × selected seats`).
+- **10-Minute Seat Hold & Countdown**: Seats are held for 10 minutes with a visual countdown timer; abandoned holds expire automatically and can be cancelled explicitly.
+- **Atomic Booking Confirmation**: Confirms active holds into permanent `Booking` records storing `pricePerSeat` and `totalPrice`.
+- **Production Security & Deployment Config**: `helmet`, strict `CORS_ORIGIN` allowlist, rate limiting on auth and reservation endpoints, fail-fast env validation, `render.yaml`, and `vercel.json` SPA rewrites.
 
 ---
 
@@ -19,130 +53,128 @@ Double-booking is prevented via **optimistic locking** — `updateMany` with a s
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18 + TypeScript (Vite + SWC) |
-| UI | Shadcn/ui (manual) + Tailwind CSS v3 |
-| Icons | lucide-react |
-| HTTP | axios |
-| State | React Hooks + Context |
-| Routing | react-router-dom v6 |
-| Backend | Node.js + Express.js + TypeScript |
-| Database | MongoDB (Mongoose) |
-| Auth | JWT (jsonwebtoken + bcryptjs) |
+| Frontend | React 18, TypeScript, Vite (SWC), Tailwind CSS, React Router, Axios, Lucide Icons |
+| Backend | Node.js, Express, TypeScript, JWT (`jsonwebtoken`), `bcryptjs`, `helmet`, `express-rate-limit` |
+| Database | MongoDB + Mongoose (MongoDB Atlas in production) |
+| Testing & CI | Vitest, Supertest, `mongodb-memory-server`, GitHub Actions |
+| Hosting | Vercel (frontend), Render free web service (backend), MongoDB Atlas M0 (database) |
 
 ---
 
-## Prerequisites
+## Engineering Highlights
 
-- **Node.js 18+** — https://nodejs.org
-- **MongoDB** running locally on port `27017`
-  - Install: https://www.mongodb.com/try/download/community
-  - Or use **MongoDB Compass** which bundles the server
-- **MongoDB Compass** (optional, for GUI inspection) — https://www.mongodb.com/products/compass
+- **Double-Booking Prevention**: `POST /api/reserve` uses an atomic conditional `Seat.updateMany` stamped with a unique `reservationId` per request. If only part of a multi-seat selection is available, rollback targets only seats stamped with that attempt's `reservationId`, preventing concurrent holds from overwriting each other on standalone MongoDB without requiring a replica set.
+- **Restart-Safe Seat-Hold Expiry**: Free-tier containers can sleep or restart anytime, so holds never rely on in-memory `setTimeout` timers. Each reserved `Seat` stores `holdExpiresAt`, `Reservation` has a MongoDB TTL index (`expireAfterSeconds: 0`), and read/reserve routes release expired holds before computing availability or claiming seats.
+- **Escaped-Regex Search & Pagination**: `GET /api/events` escapes regex metacharacters and caps query length to prevent ReDoS, filters upcoming events sorted by `dateTime`, and preserves backward compatibility by returning a plain array when `page`/`limit` are omitted and `{ events, total, page, limit, totalPages, hasMore }` when provided.
+- **Single-Query Seat Aggregation**: Event list availability counts use one MongoDB `$group` aggregation across returned event IDs instead of per-event `countDocuments` queries.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for data models and sequence diagrams, and [docs/CASE_STUDY.md](docs/CASE_STUDY.md) for a concise project overview.
 
 ---
 
-## Getting Started
+## Architecture
 
-### 1. Clone / open the repo
-
-```bash
-cd vayora
+```mermaid
+flowchart LR
+  User["Browser (React + Vite)"] -->|"HTTPS / JSON + JWT"| API["Express API (Render)"]
+  API -->|"Mongoose ODM"| DB[("MongoDB Atlas")]
+  API -->|"Helmet + CORS + Rate Limit"| Auth["Auth & Booking Routes"]
+  Auth --> DB
 ```
 
-### 2. Backend
+---
+
+## Local Setup
+
+### Prerequisites
+- Node.js 20+
+- MongoDB running locally on `27017` (or a MongoDB Atlas connection string)
+
+### 1. Backend
 
 ```bash
 cd backend
 npm install
-cp .env.example .env   # Edit if needed (defaults work for local Mongo)
-npm run seed           # Upserts 25 events with seats (safe, preserves existing data)
-npm run dev            # Starts backend on http://localhost:5001 (or PORT in .env)
+cp .env.example .env   # Configure PORT, MONGO_URI, JWT_SECRET, CORS_ORIGIN, NODE_ENV
+npm run seed           # Idempotent upsert: 25 upcoming events + demo@vayora.app user
+npm run dev            # Starts API on http://localhost:5001
 ```
 
-### 3. Frontend (new terminal)
+### 2. Frontend (new terminal)
 
 ```bash
 cd frontend
 npm install
-npm run dev            # Starts frontend on http://localhost:5173
+cp .env.example .env   # Optional locally; defaults to http://localhost:5001/api in dev
+npm run dev            # Starts Vite dev server on http://localhost:5173
 ```
-
-Open http://localhost:5173 in your browser.
 
 ---
 
-## API Reference
+## Environment Variables
 
-| Method | Path | Auth | Body | Response |
-|---|---|---|---|---|
-| POST | `/api/auth/register` | No | `{ name, email, password }` | `{ token, user }` |
-| POST | `/api/auth/login` | No | `{ email, password }` | `{ token, user }` |
-| GET | `/api/events` | No | Query: `search`, `category`, `city`, `page`, `limit`, `includePast` | Plain JSON array `EventWithAvailability[]` without `page`/`limit`; `{ events, total, page, limit, totalPages, hasMore }` with `page` or `limit` |
-| GET | `/api/events/:id` | No | — | `Event + seats[]` |
-| POST | `/api/reserve` | Yes | `{ eventId, seatNumbers[] }` | `{ reservationId, expiresAt, seatNumbers }` |
-| POST | `/api/bookings` | Yes | `{ reservationId }` | `{ message, seatNumbers, eventId }` |
-| GET | `/api/health` | No | — | `{ status: "ok" }` |
+### Backend (`backend/.env`)
 
-Auth endpoints return a JWT Bearer token. Protected routes require `Authorization: Bearer <token>` header.
+| Variable | Required | Description |
+|---|---|---|
+| `PORT` | Yes | Port to listen on (`5001` locally; injected automatically by Render) |
+| `MONGO_URI` | Yes | MongoDB connection URI |
+| `JWT_SECRET` | Yes | Secret key used to sign/verify JWT tokens |
+| `CORS_ORIGIN` | Yes | Comma-separated allowed frontend origins (e.g. `http://localhost:5173`) |
+| `NODE_ENV` | Yes | `development`, `production`, or `test` |
 
-- **`GET /api/events` response shape**: Returns a plain JSON array (`EventWithAvailability[]`) when called without `page` or `limit` (backward-compatible), and returns `{ events, total, page, limit, totalPages, hasMore }` when `page` or `limit` is passed.
+### Frontend (`frontend/.env`)
 
----
-
-## Seed Data
-
-### Safe upsert (`npm run seed`)
-Running `npm run seed` upserts **25 upcoming events** (the original 3 plus 22 fictional Indian events across Mumbai, Delhi, Bengaluru, Ahmedabad, Pune, Hyderabad, Chennai, Kolkata, Goa, and Jaipur) with varied capacities (`30`–`120` seats per event, rows `A`–`J` × `1`–`12`):
-- **Idempotent & non-destructive**: matches existing events by `slug` or `name`, creates missing events/seats, and **never deletes** existing users, reservations, bookings, or seats. Safe to run multiple times.
-- All seats start with `status: "available"`.
-
-### Destructive reset (`npm run seed:reset`)
-> ⚠️ **WARNING — DESTRUCTIVE**: Running `npm run seed:reset` permanently deletes **all** `Users`, `Reservations`, `Seats`, and `Events` in the target database and re-seeds the 25 events from scratch. Only use this in local development when you intentionally want a clean slate.
+| Variable | Required | Description |
+|---|---|---|
+| `VITE_API_URL` | Prod only | Backend API URL (e.g. `https://vayora-api.onrender.com/api`); falls back to `http://localhost:5001/api` in `vite` dev mode only |
 
 ---
 
-## Assumptions
+## Seed & Tests
 
-- User identity is taken from the JWT `id` claim — no multi-device conflict handling
-- Event `price` (in INR) is **display-only** on event cards and is not used to compute totals during seat reservation or booking confirmation
-- Seats are generated at seed time; there is no admin UI to add seats dynamically
-- Reservation TTL is **10 minutes**, enforced via:
-  1. Backend validation on `POST /api/bookings` (`expiresAt < now → 400`)
-  2. MongoDB TTL index on `Reservation.expiresAt` (auto-deletes expired docs, eventually releasing reserved seats)
-- JWT is stored in `localStorage` (acceptable for this scope). Production improvement: use `HttpOnly` cookies
+### Seeding
+- **`npm run seed`** (in `backend/`): Safe, idempotent upsert. Creates/updates 25 upcoming events (with `30`–`120` seats each) and the demo user (`demo@vayora.app` / `Demo@1234`) **without** deleting existing users, bookings, or seats.
+- **`npm run seed:reset`** (in `backend/`): **Destructive** — wipes `Users`, `Reservations`, `Bookings`, `Seats`, and `Events` before re-seeding from scratch.
+
+### Tests & Builds
+
+```bash
+# Backend TypeScript build + Vitest integration tests (in-memory MongoDB)
+cd backend && npm run build && npm test
+
+# Frontend TypeScript check + Vite production build
+cd frontend && npm run build
+```
 
 ---
 
-## Design Decisions
+## API Summary
 
-### Double Booking Prevention — Option A (default)
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | No | Creates user, returns `{ token, user }` |
+| `POST` | `/api/auth/login` | No | Authenticates user, returns `{ token, user }` |
+| `GET` | `/api/events` | No | Query: `search`, `category`, `city`, `page`, `limit`, `includePast`. Returns plain array `EventWithAvailability[]` without `page`/`limit`, or `{ events, total, page, limit, totalPages, hasMore }` with them |
+| `GET` | `/api/events/:id` | No | Releases expired holds and returns event details + `seats[]` |
+| `POST` | `/api/reserve` | Yes | Atomically holds seats for 10 minutes; returns `{ reservationId, expiresAt, seatNumbers, pricePerSeat, totalPrice }` |
+| `DELETE` | `/api/reserve/:reservationId` | Yes | Cancels an active hold and releases its seats |
+| `POST` | `/api/bookings` | Yes | Atomically confirms hold, marks seats `booked`, stores `Booking` with `totalPrice` |
+| `GET` | `/api/health` | No | Returns `{ status, db, uptime }` |
 
-Used `updateMany` with `status: 'available'` filter and check `modifiedCount === seatNumbers.length`. If not equal, seats were already taken and we roll back. This works with a **standalone MongoDB instance** (no replica set required).
+---
 
-To switch to **Option B** (MongoDB multi-document transactions — requires replica set):
-```typescript
-const session = await mongoose.startSession();
-await session.withTransaction(async () => {
-  // seat updates + reservation create inside transaction
-});
-await session.endSession();
-```
+## Deployment
 
-### EventDetail State Machine
+Full step-by-step instructions for MongoDB Atlas, Render, and Vercel are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-```
-SELECTING  →  (POST /reserve)  →  RESERVED  →  (POST /bookings)  →  BOOKED
-                                      ↓
-                               (timer expires)
-                                      ↓
-                              prompt to start over
-```
+---
 
-### MongoDB TTL Index on Reservation
+## Author
 
-```typescript
-ReservationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-```
-MongoDB's background TTL thread runs every ~60 seconds and automatically removes expired reservations. However, seats are NOT automatically reverted by this process — they remain `reserved`. The 10-minute validation on `POST /api/bookings` is the enforcement point; seats will show as `reserved` in the UI until manually refreshed or the event is re-seeded.
+**Built by Vaibhav Kabira — Full-Stack Developer (React, Django, Node.js)**
 
-For production, implement a scheduled job (or change stream) to revert `reserved → available` when the reservation document is deleted.
+- Portfolio: `[Portfolio URL](https://your-portfolio-url.com)`
+- LinkedIn: `[LinkedIn URL](https://www.linkedin.com/in/your-profile)`
+- Upwork: `[Upwork Profile URL](https://www.upwork.com/freelancers/your-profile)`
+- Email: [vaibhavkabira12@gmail.com](mailto:vaibhavkabira12@gmail.com)
