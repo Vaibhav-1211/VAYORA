@@ -31,7 +31,7 @@ A full-stack event discovery and seat-reservation web app built to prevent doubl
 
 | Home & Search | Interactive Seat Map | Booking Confirmation |
 |---|---|---|
-| ![Home and Search](docs/screenshots/home.png) | ![Seat Selection](docs/screenshots/seat-selection.png) | ![Booking Success](docs/screenshots/booking-success.png) |
+| ![Home and Search](docs/screenshots/home.png) | ![Seat Selection](docs/screenshots/seats.png) | ![Booking Success](docs/screenshots/booking.png) |
 
 **End-to-End Booking Flow (GIF Placeholder):**
 
