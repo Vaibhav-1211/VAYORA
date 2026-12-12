@@ -27,7 +27,7 @@ A full-stack event discovery and seat-reservation web app built to prevent doubl
 
 ## Screenshots & Walkthrough
 
-> Add local captures under `docs/screenshots/` before publishing.
+<!-- > Add local captures under `docs/screenshots/` before publishing. -->
 
 | Home & Search | Interactive Seat Map | Booking Confirmation |
 |---|---|---|
