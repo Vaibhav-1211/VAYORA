@@ -13,8 +13,8 @@ A full-stack event discovery and seat-reservation web app built to prevent doubl
 
 ## Live Demo
 
-- **Web App**: `[Live Demo URL — Vercel](https://your-vayora-app.vercel.app)`
-- **API Health**: `[API Health URL — Render](https://your-vayora-api.onrender.com/api/health)`
+- **Web App**: `[Live Demo URL — Vercel](https://vayora-one.vercel.app)`
+- **API Health**: `[API Health URL — Render](https://vayora-backend.onrender.com/api/health)`
 
 > **Note:** Backend runs on a free tier; the first load may take up to a minute.
 
