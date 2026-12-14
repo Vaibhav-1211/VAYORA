@@ -33,7 +33,7 @@ A full-stack event discovery and seat-reservation web app built to prevent doubl
 |---|---|---|
 | ![Home and Search](docs/screenshots/home.png) | ![Seat Selection](docs/screenshots/seats.png) | ![Booking Success](docs/screenshots/booking.png) |
 
-**End-to-End Booking Flow (GIF Placeholder):**
+
 
 ![Booking Flow Walkthrough](docs/screenshots/booking-flow.gif)
 
@@ -174,7 +174,7 @@ Full step-by-step instructions for MongoDB Atlas, Render, and Vercel are in [doc
 
 **Built by Vaibhav Kabira — Full-Stack Developer (React, Django, Node.js)**
 
-- Portfolio: `[Portfolio URL](https://your-portfolio-url.com)`
-- LinkedIn: `[LinkedIn URL](https://www.linkedin.com/in/your-profile)`
-- Upwork: `[Upwork Profile URL](https://www.upwork.com/freelancers/your-profile)`
+- Portfolio: `https://vaibhav-kabira.vercel.app/`
+- LinkedIn: `https://www.linkedin.com/in/vaibhav-kabira-7a62a018a/`
+- Upwork: `https://www.upwork.com/freelancers/~01c35bf743ba4fbc4c?mp_source=share`
 - Email: [vaibhavkabira12@gmail.com](mailto:vaibhavkabira12@gmail.com)
