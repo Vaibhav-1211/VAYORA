@@ -61,6 +61,24 @@ A full-stack event discovery and seat-reservation web app built to prevent doubl
 
 ---
 
+## Double-Booking Race Demo & Concurrency Test
+
+> **Live Demo Video:** [Watch Double-Booking Prevention Demo (MP4)](docs/demos/vayora-double-booking-demo.mp4)
+
+### The Race Condition
+If two users select the exact same available seat and submit `POST /api/reserve` at the same instant, a naive read-then-write check allows both requests to see `"available"` and create conflicting reservations.
+
+### Atomic MongoDB Protection
+1. **Conditional `Seat.updateMany` (`backend/src/routes/reserve.ts`)**: Each request pre-generates a unique `reservationId` and runs a single atomic `Seat.updateMany` matching only `status: 'available'` (or expired `holdExpiresAt < now`), stamping `status: 'reserved'`, `holdExpiresAt` (+10 minutes), and `reservationId`.
+2. **Deterministic Outcome & Isolated Rollback**: MongoDB serializes document writes atomically—only the winning request sees `modifiedCount === seatNumbers.length` (**`201 Created`**), while the concurrent loser gets **`409 Conflict`** (`"Some seats are no longer available"`). On partial multi-seat failure, rollback only clears seats stamped with the failed attempt's `reservationId`, so overlapping holds are never overwritten.
+
+### Automated Concurrency Test
+`backend/tests/booking.test.ts` fires two parallel `POST /api/reserve` requests for the same seat via `Promise.all` + Supertest against `mongodb-memory-server` and asserts:
+- Response statuses resolve to `[201, 409]`
+- Exactly `1` `Reservation` document exists in MongoDB
+
+---
+
 ## Engineering Highlights
 
 - **Double-Booking Prevention**: `POST /api/reserve` uses an atomic conditional `Seat.updateMany` stamped with a unique `reservationId` per request. If only part of a multi-seat selection is available, rollback targets only seats stamped with that attempt's `reservationId`, preventing concurrent holds from overwriting each other on standalone MongoDB without requiring a replica set.
